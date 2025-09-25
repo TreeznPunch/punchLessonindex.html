@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>DEV PULSE — Fan Demo (Refined)</title>
+<link rel="icon" href="data:,">
+<style>
+  /* -------------------------
+     Design system & variables
+     ------------------------- */
+  :root{
+    --bg-1: #040405;
+    --bg-2: #071218;
+    --card: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.12));
+    --glass: rgba(255,255,255,0.02);
+    --accent-a: #ff3b6b;
+    --accent-b: #00ffe1;
+    --accent-2: linear-gradient(90deg,var(--accent-a),var(--accent-b));
+    --muted: #9aa7b2;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, "Roboto Mono", monospace;
+    --ui-radius: 12px;
+    --shadow: 0 10px 30px rgba(0,0,0,0.6);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg-1),var(--bg-2));-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;color:#e9f6f3}
+  a{color:inherit}
+  button{font-family:inherit}
+
+  /* Layout */
+  .app{display:grid;grid-template-columns:320px 1fr 420px;gap:20px;padding:22px;min-height:100vh}
+  @media (max-width:1100px){ .app{grid-template-columns:1fr; padding:14px} .right-col{order:2} .main-col{order:1} }
+
+  /* Sidebar */
+  .sidebar{
+    background:var(--card);
+    padding:18px;border-radius:var(--ui-radius);
+    border:1px solid rgba(255,255,255,0.03);box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:16px;height:calc(100vh - 44px);position:sticky;top:22px;
+  }
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{
+    width:64px;height:64px;border-radius:12px;
+    background:linear-gradient(135deg,var(--accent-b),var(--accent-a));
+    display:grid;place-items:center;font-weight:900;color:#051018;font-size:20px;
+    box-shadow:0 8px 26px rgba(0,0,0,0.5), inset 0 -8px 16px rgba(255,255,255,0.03);
+  }
+  .brand h1{margin:0;font-size:18px;letter-spacing:0.6px}
+  .brand p{margin:0;font-size:13px;color:var(--muted)}
+  nav.menu{display:flex;flex-direction:column;gap:8px}
+  nav.menu button{
+    background:transparent;border:1px solid rgba(255,255,255,0.03);padding:10px;border-radius:10px;color:inherit;text-align:left;font-weight:800;cursor:pointer;
+    transition:transform 160ms ease, background 140ms ease;
+  }
+  nav.menu button:hover{transform:translateY(-2px);background:rgba(255,255,255,0.02)}
+  nav.menu button.active{background:rgba(255,255,255,0.03);box-shadow:inset 0 0 18px rgba(0,0,0,0.35)}
+  .muted{color:var(--muted)}
+  .session{margin-top:auto;font-size:13px;color:var(--muted)}
+
+  /* Main column */
+  .main-col{display:flex;flex-direction:column;gap:16px}
+  .hero{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:18px;border-radius:12px;background:var(--card);border:1px solid rgba(255,255,255,0.02);box-shadow:var(--shadow)}
+  .player{display:flex;gap:14px;align-items:center}
+  .cover{width:120px;height:120px;border-radius:12px;background:linear-gradient(135deg,var(--accent-b),var(--accent-a));display:grid;place-items:center;font-weight:900;color:#021418;font-size:20px}
+  .meta{display:flex;flex-direction:column;gap:6px}
+  .title{font-size:20px;font-weight:900}
+  .sub{font-size:13px;color:var(--muted)}
+  .play-group{display:flex;align-items:center;gap:12px}
+  .play-btn{width:56px;height:56px;border-radius:999px;border:0;background:var(--accent-2);color:#031015;font-weight:900;font-size:18px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.5)}
+  .seek{width:360px;height:8px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+  .seek .fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent-b),var(--accent-a));transition:width 260ms linear}
+
+  /* Feed card */
+  .card{background:var(--card);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);box-shadow:0 8px 30px rgba(0,0,0,0.45)}
+  .feed{display:flex;flex-direction:column;gap:10px;max-height:480px;overflow:auto;padding-right:6px}
+  .feed-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);font-family:var(--mono);gap:8px}
+  .feed-left{display:flex;gap:10px;align-items:center}
+  .avatar{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#111,#222);display:grid;place-items:center;font-weight:800}
+  .who{font-weight:900}
+  .time{font-size:12px;color:var(--muted)}
+  .amt{font-weight:900;color:var(--accent-b)}
+
+  /* Activity controls */
+  .post-controls{display:flex;gap:8px;margin-top:12px}
+  .input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+
+  /* Chat column (right) */
+  .right-col{display:flex;flex-direction:column;gap:16px;height:calc(100vh - 44px);position:sticky;top:22px}
+  .chat-card{display:flex;flex-direction:column;gap:8px;height:420px;padding:12px;border-radius:12px}
+  .chat-window{flex:1;overflow:auto;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.2));border:1px solid rgba(255,255,255,0.02);font-family:var(--mono)}
+  .bubble{max-width:76%;padding:8px;border-radius:10px;margin:8px 0;line-height:1.25}
+  .bubble.me{margin-left:auto;background:linear-gradient(90deg, rgba(0,230,225,0.06), rgba(0,230,225,0.02))}
+  .bubble.them{background:rgba(255,255,255,0.02)}
+  .chat-form{display:flex;gap:8px;margin-top:8px}
+  .chat-input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+
+  /* Shop */
+  .merch-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .merch{padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);text-align:center}
+  .merch .price{color:var(--muted);font-weight:800;margin-top:6px}
+
+  /* subtle demo markers (must remain) */
+  .demo-label{
+    position:fixed;right:18px;top:18px;background:rgba(255,255,255,0.02);padding:6px 8px;border-radius:8px;font-weight:700;color:rgba(255,255,255,0.7);font-size:11px;border:1px solid rgba(255,255,255,0.02);
+    opacity:0.28;backdrop-filter:blur(2px);pointer-events:none;
+  }
+  .watermark{
+    position:fixed;right:12px;bottom:8px;color:rgba(255,255,255,0.03);font-weight:900;transform:rotate(-12deg);pointer-events:none;font-size:22px;letter-spacing:3px;
+  }
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(8px);background:rgba(8,12,16,0.94);color:#dffaf0;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);font-family:var(--mono);font-weight:800;opacity:0;transition:opacity 180ms ease,transform 180ms ease;z-index:2000}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* small typography */
+  .small{font-size:13px;color:var(--muted)}
+  .muted{color:var(--muted)}
+
+  /* accessibility focus */
+  button:focus, input:focus {outline:2px solid rgba(0,230,225,0.12);outline-offset:3px}
+</style>
+</head>
+<body>
+  <div class="demo-label" aria-hidden="true">fan demo</div>
+
+  <div class="app" role="application" aria-label="Dev Pulse fan demo">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" aria-label="Navigation">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">DV</div>
+        <div>
+          <h1>DEV PULSE</h1>
+          <p class="small">fan-made • roleplay</p>
+        </div>
+      </div>
+
+      <nav class="menu" role="navigation" aria-label="Main menu">
+        <button id="navHome" class="active">Home</button>
+        <button id="navMusic">Music</button>
+        <button id="navFeed">Feed</button>
+        <button id="navChat">Messages</button>
+        <button id="navShop">Shop</button>
+      </nav>
+
+      <div class="session small" aria-hidden="false">
+        Demo account: <strong>you@dev</strong><br/>
+        Note: content is fictional — inspect exports for demo metadata.
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <main class="main-col" id="main">
+      <!-- HERO / PLAYER -->
+      <section class="hero" aria-label="Now playing">
+        <div class="player" role="region" aria-labelledby="trackTitle">
+          <div class="cover" aria-hidden="true">DEV</div>
+          <div class="meta">
+            <div id="trackTitle" class="title">NIGHT CODE</div>
+            <div class="small">Album — BLACKLED · 2025</div>
+            <div style="height:8px"></div>
+            <div class="play-group">
+              <button class="play-btn" id="playBtn" aria-pressed="false" aria-label="Play/pause">▶</button>
+              <div>
+                <div class="seek" aria-hidden="true"><div class="fill" id="seekFill"></div></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span id="curTime">0:00</span><span id="durTime">2:34</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:right">
+          <div style="font-weight:900">Listeners</div>
+          <div id="listeners" style="font-size:28px;font-weight:900;color:var(--accent-b)">1,242</div>
+          <div class="small" style="margin-top:8px">Engagement • simulated</div>
+        </div>
+      </section>
+
+      <!-- FEED -->
+      <section class="card" id="feedCard" aria-label="Activity feed">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:900">Activity Feed</div>
+          <div class="small">Live-looking simulated updates</div>
+        </div>
+
+        <div class="feed" id="feed" aria-live="polite" role="log"></div>
+
+        <div class="post-controls">
+          <input id="postInput" class="input" placeholder="Share something (demo) — press Enter to post" aria-label="Post update" />
+          <button class="btn" id="postBtn">Post</button>
+        </div>
+      </section>
+
+      <!-- CHAT (hidden by default, toggled) -->
+      <section class="card" id="chatCard" style="display:none" aria-label="Messages">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:900">Messages</div>
+          <div class="small">Simulated chat (fictional)</div>
+        </div>
+
+        <div class="chat-card">
+          <div class="chat-window" id="chatWindow" role="log" aria-live="polite"></div>
+          <div class="chat-form">
+            <input id="msgTo" class="chat-input" placeholder="To (e.g., Alex)" aria-label="Message recipient" />
+            <input id="msgText" class="chat-input" placeholder="Type a message..." aria-label="Message text" />
+            <button class="btn" id="sendMsg">Send</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT COLUMN -->
+    <aside class="right-col">
+      <div class="card" aria-label="Merch and quick actions">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:900">Merch</div>
+          <div class="small">Mock store — no checkout</div>
+        </div>
+
+        <div style="margin-top:12px" class="merch-grid" aria-hidden="false">
+          <div class="merch">
+            <div style="font-weight:900">DEV Tee</div>
+            <div class="price small">$30</div>
+            <div style="height:10px"></div>
+            <button class="btn merch-btn" data-item="DEV Tee">Add (demo)</button>
+          </div>
+
+          <div class="merch">
+            <div style="font-weight:900">Black LED Hat</div>
+            <div class="price small">$20</div>
+            <div style="height:10px"></div>
+            <button class="btn merch-btn" data-item="Hat">Add (demo)</button>
+          </div>
+
+          <div class="merch">
+            <div style="font-weight:900">VIP Pass</div>
+            <div class="price small">$99</div>
+            <div style="height:10px"></div>
+            <button class="btn merch-btn" data-item="VIP Pass">Add (demo)</button>
+          </div>
+
+          <div class="merch">
+            <div style="font-weight:900">Signed Cover</div>
+            <div class="price small">$15</div>
+            <div style="height:10px"></div>
+            <button class="btn merch-btn" data-item="Signed Cover">Add (demo)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <div style="font-weight:900">Tour</div>
+        <div class="small" style="margin-top:6px">Next show in</div>
+        <div style="font-size:20px;font-weight:900;margin-top:8px">7 days</div>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <div style="font-weight:900">Followers</div>
+        <div style="font-size:22px;font-weight:900;color:var(--accent-a)">192.8k</div>
+        <div class="small">engaged users</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="watermark" aria-hidden="true">DEMO</div>
+  <div id="__demo_toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================
+   App: polished demo logic
+   =========================
+   - subtle demo markers preserved
+   - seeded realistic activity & names
+   - non-blocking toast, keyboard shortcuts
+   - CSV export kept with DEMO_DATA:true header
+*/
+
+/* ---------- Utilities ---------- */
+const rand = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+const randf = (min,max,dec=2) => (Math.random()*(max-min)+min).toFixed(dec);
+const now = () => new Date();
+const uid = (p='ID') => p + '-' + Math.random().toString(36).slice(2,9).toUpperCase();
+const names = ['Tyler "ChainMax" Ross','Evelyn Nakamoto','Marcus Ledgerwood','Priya Desai','Andrej Volkov','Lucas Steinmann','Sofia Delgado','Kieran O’Malley','Chen Wei','Jordan Patel','CoinHustler42','DeFiDiva','WhaleWatcher','CryptoNomad','StonkShaman'];
+
+/* ---------- DOM refs ---------- */
+const feed = document.getElementById('feed');
+const postInput = document.getElementById('postInput');
+const postBtn = document.getElementById('postBtn');
+const playBtn = document.getElementById('playBtn');
+const seekFill = document.getElementById('seekFill');
+const curTime = document.getElementById('curTime');
+const durTime = document.getElementById('durTime');
+const listenersEl = document.getElementById('listeners');
+const chatWindow = document.getElementById('chatWindow');
+const msgTo = document.getElementById('msgTo'), msgText = document.getElementById('msgText');
+const sendMsgBtn = document.getElementById('sendMsg');
+const toastEl = document.getElementById('__demo_toast');
+
+/* ---------- Player simulation ---------- */
+let playing = false, progress = 0;
+const duration = 154;
+durTime.textContent = `${Math.floor(duration/60)}:${String(duration%60).padStart(2,'0')}`;
+
+function tick() {
+  if(!playing) return;
+  progress++;
+  if(progress>duration){ playing=false; progress=0; playBtn.textContent='▶'; playBtn.setAttribute('aria-pressed','false'); seekFill.style.width='0%'; curTime.textContent='0:00'; return; }
+  seekFill.style.width = ((progress/duration)*100)+'%';
+  const m = Math.floor(progress/60), s = progress%60;
+  curTime.textContent = `${m}:${String(s).padStart(2,'0')}`;
+  setTimeout(tick, 1000);
+}
+
+playBtn.addEventListener('click', ()=>{
+  playing = !playing;
+  playBtn.textContent = playing ? '⏸' : '▶';
+  playBtn.setAttribute('aria-pressed', String(playing));
+  if(playing) tick();
+});
+
+/* ---------- Toast helper ---------- */
+function showToast(msg, timeout=2200){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._hide);
+  toastEl._hide = setTimeout(()=> toastEl.classList.remove('show'), timeout);
+}
+
+/* ---------- Activity feed ---------- */
+function pushFeed(text, amt=''){
+  const el = document.createElement('div');
+  el.className = 'feed-item';
+  const who = text.split(' ')[0] || 'User';
+  el.innerHTML = `
+    <div class="feed-left">
+      <div class="avatar" aria-hidden="true">${who[0]||'U'}</div>
+      <div>
+        <div class="who">${text}</div>
+        <div class="time small">${now().toLocaleTimeString()}</div>
+      </div>
+    </div>
+    <div class="amt">${amt?'+$'+amt:''}</div>
+  `;
+  feed.prepend(el);
+  if(feed.children.length>80) feed.removeChild(feed.lastChild);
+}
+
+/* seed realistic-looking feed */
+(function seedFeed(){
+  const seeds = [
+    ['Alex tipped DEV', '5.00'],
+    ['OGSam bought VIP Pass', '99.00'],
+    ['Rae shared the new track',''],
+    ['WhaleWatcher tipped', '250.00'],
+    ['Priya bought DEV Tee','30.00']
+  ];
+  seeds.forEach((s,i)=> setTimeout(()=> pushFeed(s[0], s[1]), 300 + i*350));
+})();
+
+/* periodic simulated updates */
+setInterval(()=>{
+  const actor = names[rand(0,names.length-1)];
+  const r = Math.random();
+  if(r < 0.42) pushFeed(`${actor} tipped DEV ${randf(1,40,2)}`, (randf(1,40,2)));
+  else if(r < 0.75) pushFeed(`${actor} shared a clip`, '');
+  else pushFeed(`${actor} bought merch`, (randf(10,200,2)));
+  // nudge listeners
+  let cur = parseInt(listenersEl.textContent.replace(/,/g,'')) + (Math.random()>0.5? rand(1,6) : -rand(1,6));
+  if(cur < 450) cur = 450;
+  listenersEl.textContent = cur.toLocaleString();
+}, 2800);
+
+/* posting (Enter support) */
+postBtn.addEventListener('click', ()=> {
+  const v = postInput.value.trim();
+  if(!v) return showToast('Write something first');
+  pushFeed('YOU: '+v, '');
+  postInput.value = '';
+});
+postInput.addEventListener('keydown', e => { if(e.key === 'Enter') postBtn.click(); });
+
+/* ---------- Chat (simulated) ---------- */
+function pushChat(from, text){
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (from === 'You' ? 'me' : 'them');
+  b.innerHTML = `<div style="font-size:12px;color:var(--muted);font-weight:800">${from}</div><div style="margin-top:6px">${text}</div>`;
+  chatWindow.appendChild(b);
+  chatWindow.scrollTop = chatWindow.scrollHeight;
+  while(chatWindow.children.length > 120) chatWindow.removeChild(chatWindow.firstChild);
+}
+
+sendMsgBtn.addEventListener('click', ()=> {
+  const to = (msgTo.value.trim() || 'Alex');
+  const t = msgText.value.trim();
+  if(!t) return showToast('Type a message');
+  pushChat('You', `To ${to}: ${t}`);
+  msgText.value = '';
+  // friendly auto-reply
+  setTimeout(()=> pushChat(to, ['Seen.','Nice one.','Haha 🔥','Got it — thanks.'][rand(0,3)]), 900 + rand(0,900));
+});
+
+/* seed chat */
+pushChat('Alex','yo bro, new drop slaps 🔥');
+pushChat('You','🍞 send me 20 for the ride');
+
+/* ---------- Merch buttons (non-functional) ---------- */
+document.querySelectorAll('.merch-btn').forEach(b => {
+  b.addEventListener('click', ()=> {
+    const item = b.getAttribute('data-item');
+    pushFeed(`Cart: added ${item}`, '');
+    showToast('Demo store — mock checkout disabled');
+    console.log('Merch click (demo-only):', item);
+  });
+});
+
+/* ---------- Nav toggles ---------- */
+const feedCard = document.getElementById('feedCard'), chatCard = document.getElementById('chatCard');
+document.getElementById('navFeed').addEventListener('click', ()=> { feedCard.style.display='block'; chatCard.style.display='none'; });
+document.getElementById('navChat').addEventListener('click', ()=> { feedCard.style.display='none'; chatCard.style.display='block'; });
+document.getElementById('navHome').addEventListener('click', ()=> { feedCard.style.display='block'; chatCard.style.display='none'; });
+document.getElementById('navMusic').addEventListener('click', ()=> { feedCard.style.display='block'; chatCard.style.display='none'; });
+document.getElementById('navShop').addEventListener('click', ()=> { feedCard.style.display='block'; chatCard.style.display='none'; });
+
+/* ---------- Keyboard niceties ---------- */
+window.addEventListener('keydown', (e) => {
+  if(e.key === 'p' || e.key === 'P') playBtn.click();
+  if(e.key === 'n' || e.key === 'N') document.getElementById('postBtn').click();
+  if(e.key === 'm' || e.key === 'M') document.getElementById('navChat').click();
+});
+
+/* ---------- CSV export (keeps DEMO header) ---------- */
+function exportCSV(){
+  // collect current feed + seeded metadata (non-sensitive)
+  const rows = [];
+  rows.push(['DEMO_DATA:true']);
+  rows.push(['time','event','amount']);
+  Array.from(feed.children).reverse().forEach(node => {
+    try {
+      const time = node.querySelector('.time')?.textContent || '';
+      const event = node.querySelector('.who')?.textContent || '';
+      const amount = node.querySelector('.amt')?.textContent?.replace('+$','') || '';
+      rows.push([time,event,amount]);
+    } catch(e){}
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'devpulse_demo_activity.csv'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 3000);
+  showToast('Activity exported (demo CSV)');
+}
+
+/* tie export to keyboard shortcut Ctrl+E (demo) */
+window.addEventListener('keydown', (e) => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='e'){
+    e.preventDefault();
+    exportCSV();
+  }
+});
+
+/* expose export for console use */
+window.__devpulse = { exportCSV };
+
+/* ---------- Polished touches: accessible timestamps + sample seeding ---------- */
+(function moreSeed(){
+  const extras = [
+    ['Tyler tipped DEV', '12.50'], ['Evelyn shared clip',''], ['Marcus bought VIP','99.00'],
+    ['Priya tipped','3.25'], ['Lucas sent support','']
+  ];
+  extras.forEach((s,i)=> setTimeout(()=> pushFeed(s[0], s[1]), 1500 + i*420));
+})();
+
+/* ---------- final console note (explicit) ---------- */
+console.log('DEV PULSE — FAN DEMO. This app contains only fictional content. Demo exports include DEMO_DATA:true header for traceability.');
+</script>
+</body>
+</html>
